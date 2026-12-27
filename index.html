@@ -81,11 +81,17 @@ async function load(){
  fl.innerHTML='<option value="">全フロア</option>'+levels.map(l=>`<option value="${l}">level ${l}</option>`).join('')+'<option value="__none">levelなし</option>';
  draw();st.textContent=features.length+'件';
 }
+
+const TAG_JP={name:'名前',indoor:'屋内地物の種類',level:'フロア（階）',repeat_on:'繰り返すフロア',railway:'鉄道地物',public_transport:'公共交通地物',highway:'通路・道路',shop:'店舗',amenity:'施設',building:'建物','building:part':'建物部分',entrance:'出入口',barrier:'障壁・改札',wheelchair:'車椅子対応',tactile_paving:'点字ブロック',ref:'番号（番線など）',operator:'運営者',opening_hours:'営業時間',fee:'料金',access:'立入可否',layer:'重なり順',ele:'標高',covered:'屋根あり',lit:'照明あり',surface:'路面',width:'幅',destination:'行き先表示',information:'案内',tourism:'観光案内'};
+const VAL_JP={platform:'ホーム',station:'駅',room:'部屋',corridor:'通路',area:'エリア',wall:'壁',door:'ドア',yes:'あり',no:'なし',limited:'一部対応',designated:'指定',toilets:'トイレ',vending_machine:'自動販売機',bench:'ベンチ',elevator:'エレベーター',steps:'階段',escalator:'エスカレーター',convenience:'コンビニ',kiosk:'売店',cafe:'カフェ',restaurant:'飲食店',ticket_gate:'改札',entrance:'出入口',main:'主出入口',yes_:'あり'};
+function explainTags(t){return Object.entries(t).map(([k,v])=>{
+ const kj=TAG_JP[k]?`（${TAG_JP[k]}）`:'';const vj=VAL_JP[v]?`（${VAL_JP[v]}）`:'';
+ return k+kj+' = '+v+vj}).join('<br>')}
 function draw(){
  layer.clearLayers();let n=0;
  features.filter(e=>{const lv=e.tags&&e.tags.level;return !fl.value||(fl.value==='__none'?!lv:lv===fl.value)}).forEach(e=>{
   const t=e.tags||{};const name=t.name||t.shop||t.amenity||t.indoor||t.railway||t.highway||'地物';
-  const popup='<b>'+name+'</b>（'+e.type+'/'+e.id+'）<br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')+
+  const popup='<b>'+name+'</b>（'+e.type+'/'+e.id+'）<br>'+explainTags(t)+
    '<br><a target="_blank" href="https://www.openstreetmap.org/'+e.type+'/'+e.id+'">OSMで見る</a>';
   const color=t.railway==='platform'?'#e80':(t.indoor?'#0a7':'#36c');
   if(e.type==='way'&&e.geometry&&e.geometry.length>1){
