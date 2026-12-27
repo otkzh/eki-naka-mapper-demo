@@ -27,7 +27,7 @@ button.on{background:#0a7;color:#fff;border-color:#0a7}
 indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、向ヶ丘遊園0/141件・下北沢11/414件<br>
 きっかけ：UDC2024インドアマッピング（Open Kawasakiと専修大学の問題解決型チャレンジプログラム）</p>
 <p class="legend sub">凡例<i style="background:#0a7"></i>indoor地物<i style="background:#36c"></i>その他<i style="background:#e33"></i>タグピン</p>
-<button onclick="panel.style.display='none'">地図を見る（説明を閉じる）</button>
+<button id="closePanel" type="button">地図を見る（説明を閉じる）</button>
 </div>
 <div id="bar">
 <select id="station"></select><select id="floor"><option value="">全フロア</option></select>
@@ -35,7 +35,7 @@ indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、�
 <button id="bDraw">手書き</button><button id="bPin">タグピン</button>
 <button id="bUndo">1つ戻す</button><button id="bClear">メモ消去</button>
 <button id="bExport">JSON書き出し</button>
-<button onclick="panel.style.display='block'">作品説明</button>
+<button id="openPanel" type="button">作品説明</button>
 <span id="status" class="sub"></span>
 </div>
 <div id="map"></div>
@@ -43,6 +43,8 @@ indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、�
 <script src="https://unpkg.com/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js"></script>
 <script>
 const panel=document.getElementById('panel');
+document.getElementById('closePanel').addEventListener('click',()=>{panel.style.display='none'});
+document.getElementById('openPanel').addEventListener('click',()=>{panel.style.display='block'});
 const stations=[
 ["大宮（京浜東北線・対象）",35.9064,139.6240],["さいたま新都心（対象）",35.8939,139.6336],
 ["与野（対象）",35.8853,139.6372],["北浦和（対象）",35.8762,139.6414],
