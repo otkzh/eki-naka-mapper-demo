@@ -13,6 +13,7 @@ button.on{background:#0a7;color:#fff;border-color:#0a7}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px}
 </style></head><body>
 <div id="panel">
+<button id="closeX" type="button" aria-label="閉じる" style="position:absolute;top:6px;right:8px;border:none;background:none;font-size:22px;line-height:1;padding:4px 8px">×</button>
 <h1>駅OSM手書きメモ</h1>
 <div class="sub">OSM駅構内マップ — OpenStreetMapから再構成する駅の案内図<br>
 チーム：駅なかMapper　代表：太田一穂（シビックテックさいたま）<br>
@@ -44,6 +45,7 @@ indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、�
 <script>
 const panel=document.getElementById('panel');
 document.getElementById('closePanel').addEventListener('click',()=>{panel.style.display='none'});
+document.getElementById('closeX').addEventListener('click',()=>{panel.style.display='none'});
 document.getElementById('openPanel').addEventListener('click',()=>{panel.style.display='block'});
 const stations=[
 ["大宮（京浜東北線・対象）",35.9064,139.6240],["さいたま新都心（対象）",35.8939,139.6336],
