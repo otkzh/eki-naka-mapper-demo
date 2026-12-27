@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OSM駅構内マップ デモ — 駅なかMapper</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{margin:0;font-family:sans-serif}#map{height:100vh}
+#panel{position:absolute;z-index:1000;top:10px;left:10px;max-width:min(420px,90vw);background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.25);max-height:88vh;overflow:auto}
+#panel h1{font-size:19px;margin:0 0 4px}.sub{color:#555;font-size:13px}
+button,select{font-size:15px;padding:6px 10px;margin:4px 2px}
+.tag{display:inline-block;background:#eef;border-radius:6px;padding:2px 7px;margin:2px;font-size:12px}
+#bar{position:absolute;z-index:1000;bottom:24px;left:10px;background:#fff;border-radius:10px;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+</style></head><body>
+<div id="panel">
+<h1>OSM駅構内マップ</h1>
+<div class="sub">OpenStreetMapから再構成する駅の案内図<br>チーム：駅なかMapper　代表：太田一穂（シビックテックさいたま）<br>アーバンデータチャレンジ2026 エントリー番号377｜アイデア部門｜道路・交通</div>
+<p><b>問い：</b>OSMと写真と推定で、駅構内はどこまで再構成できるか。</p>
+<p>このデモは、駅周辺のOSM地物をフロア（level）ごとに表示する調査ツールです。OSMへは書き込みません。</p>
+<p><span class="tag">[OSM] 他者のオープンデータ</span><span class="tag">[自前・実見] 本人の写真・読み取り</span><span class="tag">[公式・他者参照] 事実の参照のみ</span><span class="tag">[推定・提案] 誤差と前提を明示</span></p>
+<p class="sub">推定誤差：大宮・与野 ±5m／さいたま新都心・北浦和・浦和・南浦和 ±10m<br>
+きっかけ：UDC2024インドアマッピング（Open Kawasakiと専修大学）。向ヶ丘遊園 indoorタグ0件、下北沢414件中11件。</p>
+<button onclick="document.getElementById('panel').style.display='none'">地図を見る（説明を閉じる）</button>
+</div>
+<div id="bar">
+<select id="station"></select>
+<select id="floor"><option value="">全フロア</option></select>
+<button onclick="document.getElementById('panel').style.display='block'">作品説明</button>
+<span id="status" class="sub"></span>
+</div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const stations=[
+["大宮（京浜東北線・対象）",35.9064,139.6240],["さいたま新都心（対象）",35.8939,139.6336],
+["与野（対象）",35.8853,139.6372],["北浦和（対象）",35.8762,139.6414],
+["浦和（対象）",35.8586,139.6573],["南浦和（対象）",35.8476,139.6686],
+["向ヶ丘遊園（UDC2024）",35.6131,139.5699],["下北沢（UDC2024）",35.6613,139.6677],
+["上野（事例）",35.7141,139.7774],["二子玉川（事例）",35.6120,139.6283],["渋谷（事例）",35.6580,139.7016]];
+const map=L.map('map').setView([35.9064,139.6240],18);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors (ODbL)',maxZoom:20}).addTo(map);
+const sel=document.getElementById('station'),fl=document.getElementById('floor'),st=document.getElementById('status');
+stations.forEach((s,i)=>{let o=document.createElement('option');o.value=i;o.textContent=s[0];sel.appendChild(o)});
+let layer=L.layerGroup().addTo(map),features=[];
+async function load(){
+ const s=stations[sel.value];map.setView([s[1],s[2]],18);layer.clearLayers();features=[];st.textContent='読み込み中…';
+ const q=`[out:json][timeout:25];(node(around:350,${s[1]},${s[2]})[~"^(indoor|level|shop|amenity|railway|highway)$"~"."];way(around:350,${s[1]},${s[2]})[~"^(indoor|level|railway)$"~"."];);out center tags;`;
+ try{
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+  const d=await r.json();features=d.elements;
+  const levels=[...new Set(features.map(e=>e.tags&&e.tags.level).filter(Boolean))].sort();
+  fl.innerHTML='<option value="">全フロア</option>'+levels.map(l=>`<option>${l}</option>`).join('');
+  draw();st.textContent=features.length+'件';
+ }catch(e){st.textContent='取得失敗。再読み込みしてください';}
+}
+function draw(){
+ layer.clearLayers();
+ features.filter(e=>!fl.value||(e.tags&&e.tags.level===fl.value)).forEach(e=>{
+  const lat=e.lat||(e.center&&e.center.lat),lon=e.lon||(e.center&&e.center.lon);if(!lat)return;
+  const t=e.tags||{};const name=t.name||t.shop||t.amenity||t.indoor||t.railway||t.highway||'地物';
+  L.circleMarker([lat,lon],{radius:6,color:t.indoor?'#0a7':'#36c',fillOpacity:.7})
+   .bindPopup('<b>'+name+'</b><br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')).addTo(layer);
+ });
+}
+sel.onchange=load;fl.onchange=draw;load();
+</script></body></html>
