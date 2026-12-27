@@ -26,7 +26,7 @@ button.on{background:#0a7;color:#fff;border-color:#0a7}
 <p class="sub">推定誤差：大宮・与野 ±5m／さいたま新都心・北浦和・浦和・南浦和 ±10m<br>
 indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、向ヶ丘遊園0/141件・下北沢11/414件<br>
 きっかけ：UDC2024インドアマッピング（Open Kawasakiと専修大学の問題解決型チャレンジプログラム）</p>
-<p class="legend sub">凡例<i style="background:#0a7"></i>indoor地物<i style="background:#36c"></i>その他<i style="background:#e33"></i>タグピン</p>
+<p class="legend sub">凡例<i style="background:#0a7"></i>indoor地物<i style="background:#e80"></i>ホーム<i style="background:#36c"></i>その他<i style="background:#e33"></i>タグピン</p>
 <button id="closePanel" type="button">地図を見る（説明を閉じる）</button>
 </div>
 <div id="bar">
@@ -67,7 +67,7 @@ baseSel.onchange=setBase;
 let layer=L.layerGroup().addTo(map),features=[];
 async function load(){
  const s=stations[sel.value];map.setView([s[1],s[2]],18);layer.clearLayers();features=[];st.textContent='読み込み中…';
- const q=`[out:json][timeout:25];(node(around:350,${s[1]},${s[2]})[~"^(indoor|level|shop|amenity|railway|highway)$"~"."];way(around:350,${s[1]},${s[2]})[~"^(indoor|level|railway)$"~"."];);out center tags;`;
+ const q=`[out:json][timeout:25];(node(around:350,${s[1]},${s[2]})[~"^(indoor|level|shop|amenity|railway|highway)$"~"."];way(around:350,${s[1]},${s[2]})[~"^(indoor|level|railway|building:part|public_transport)$"~"."];);out geom tags;`;
  for(const host of['overpass-api.de','lz4.overpass-api.de','overpass.kumi.systems']){
   try{
    const r=await fetch('https://'+host+'/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
@@ -82,11 +82,19 @@ async function load(){
 function draw(){
  layer.clearLayers();let n=0;
  features.filter(e=>{const lv=e.tags&&e.tags.level;return !fl.value||(fl.value==='__none'?!lv:lv===fl.value)}).forEach(e=>{
-  const lat=e.lat||(e.center&&e.center.lat),lon=e.lon||(e.center&&e.center.lon);if(!lat)return;n++;
   const t=e.tags||{};const name=t.name||t.shop||t.amenity||t.indoor||t.railway||t.highway||'地物';
-  L.circleMarker([lat,lon],{radius:6,color:t.indoor?'#0a7':'#36c',fillOpacity:.7})
-   .bindPopup('<b>'+name+'</b>（'+e.type+'/'+e.id+'）<br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')+
-   '<br><a target="_blank" href="https://www.openstreetmap.org/'+e.type+'/'+e.id+'">OSMで見る</a>').addTo(layer);
+  const popup='<b>'+name+'</b>（'+e.type+'/'+e.id+'）<br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')+
+   '<br><a target="_blank" href="https://www.openstreetmap.org/'+e.type+'/'+e.id+'">OSMで見る</a>';
+  const color=t.railway==='platform'?'#e80':(t.indoor?'#0a7':'#36c');
+  if(e.type==='way'&&e.geometry&&e.geometry.length>1){
+   n++;const pts=e.geometry.map(g=>[g.lat,g.lon]);
+   const closed=pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1];
+   (closed?L.polygon(pts,{color,weight:2,fillOpacity:.25}):L.polyline(pts,{color,weight:3}))
+    .bindPopup(popup).addTo(layer);
+  }else{
+   const lat=e.lat,lon=e.lon;if(!lat)return;n++;
+   L.circleMarker([lat,lon],{radius:6,color,fillOpacity:.7}).bindPopup(popup).addTo(layer);
+  }
  });
  st.textContent=n+'件表示';
 }
