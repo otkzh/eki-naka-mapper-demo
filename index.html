@@ -1,33 +1,47 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OSM駅構内マップ デモ — 駅なかMapper</title>
+<title>駅OSM手書きメモ デモ — OSM駅構内マップ（駅なかMapper）</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>body{margin:0;font-family:sans-serif}#map{height:100vh}
-#panel{position:absolute;z-index:1000;top:10px;left:10px;max-width:min(420px,90vw);background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.25);max-height:88vh;overflow:auto}
-#panel h1{font-size:19px;margin:0 0 4px}.sub{color:#555;font-size:13px}
-button,select{font-size:15px;padding:6px 10px;margin:4px 2px}
+<style>
+body{margin:0;font-family:sans-serif}#map{height:100vh}
+#panel{position:absolute;z-index:1000;top:10px;left:10px;max-width:min(440px,92vw);background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.25);max-height:86vh;overflow:auto}
+#panel h1{font-size:19px;margin:0 0 4px}.sub{color:#555;font-size:13px;line-height:1.5}
+button,select{font-size:14px;padding:6px 9px;margin:3px 2px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer}
+button.on{background:#0a7;color:#fff;border-color:#0a7}
 .tag{display:inline-block;background:#eef;border-radius:6px;padding:2px 7px;margin:2px;font-size:12px}
-#bar{position:absolute;z-index:1000;bottom:24px;left:10px;background:#fff;border-radius:10px;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#bar{position:absolute;z-index:1000;bottom:22px;left:10px;right:10px;background:rgba(255,255,255,.95);border-radius:10px;padding:7px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px}
 </style></head><body>
 <div id="panel">
-<h1>OSM駅構内マップ</h1>
-<div class="sub">OpenStreetMapから再構成する駅の案内図<br>チーム：駅なかMapper　代表：太田一穂（シビックテックさいたま）<br>アーバンデータチャレンジ2026 エントリー番号377｜アイデア部門｜道路・交通</div>
+<h1>駅OSM手書きメモ</h1>
+<div class="sub">OSM駅構内マップ — OpenStreetMapから再構成する駅の案内図<br>
+チーム：駅なかMapper　代表：太田一穂（シビックテックさいたま）<br>
+アーバンデータチャレンジ2026 エントリー番号377｜アイデア部門｜道路・交通</div>
 <p><b>問い：</b>OSMと写真と推定で、駅構内はどこまで再構成できるか。</p>
-<p>このデモは、駅周辺のOSM地物をフロア（level）ごとに表示する調査ツールです。OSMへは書き込みません。</p>
-<p><span class="tag">[OSM] 他者のオープンデータ</span><span class="tag">[自前・実見] 本人の写真・読み取り</span><span class="tag">[公式・他者参照] 事実の参照のみ</span><span class="tag">[推定・提案] 誤差と前提を明示</span></p>
+<p><b>使い方</b><br>1. 駅を選ぶ（京浜東北線6駅が対象、向ヶ丘遊園・下北沢はUDC2024のきっかけ）<br>
+2. フロア（level）を選ぶ。「levelなし」で階が未設定の地物だけ表示<br>
+3. 地物をタップで詳細。手書き・タグピンでメモし、JSONで書き出せる</p>
+<p>このツールは調査の途中経過を共有する道具で、<b>OSMへは書き込みません</b>。メモはこのブラウザ内に保存されます。</p>
+<p><span class="tag">[OSM] 他者のオープンデータ（ODbL）</span><span class="tag">[自前・実見] 本人の写真・読み取り</span><span class="tag">[公式・他者参照] 事実の参照のみ</span><span class="tag">[推定・提案] 誤差と前提を明示</span></p>
 <p class="sub">推定誤差：大宮・与野 ±5m／さいたま新都心・北浦和・浦和・南浦和 ±10m<br>
-きっかけ：UDC2024インドアマッピング（Open Kawasakiと専修大学）。向ヶ丘遊園 indoorタグ0件、下北沢414件中11件。</p>
-<button onclick="document.getElementById('panel').style.display='none'">地図を見る（説明を閉じる）</button>
+indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、向ヶ丘遊園0/141件・下北沢11/414件<br>
+きっかけ：UDC2024インドアマッピング（Open Kawasakiと専修大学の問題解決型チャレンジプログラム）</p>
+<p class="legend sub">凡例<i style="background:#0a7"></i>indoor地物<i style="background:#36c"></i>その他<i style="background:#e33"></i>タグピン</p>
+<button onclick="panel.style.display='none'">地図を見る（説明を閉じる）</button>
 </div>
 <div id="bar">
-<select id="station"></select>
-<select id="floor"><option value="">全フロア</option></select>
-<button onclick="document.getElementById('panel').style.display='block'">作品説明</button>
+<select id="station"></select><select id="floor"><option value="">全フロア</option></select>
+<select id="base"><option value="osm">OSM</option><option value="gsi">地理院地図</option><option value="photo">航空写真</option></select>
+<button id="bDraw">手書き</button><button id="bPin">タグピン</button>
+<button id="bUndo">1つ戻す</button><button id="bClear">メモ消去</button>
+<button id="bExport">JSON書き出し</button>
+<button onclick="panel.style.display='block'">作品説明</button>
 <span id="status" class="sub"></span>
 </div>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+const panel=document.getElementById('panel');
 const stations=[
 ["大宮（京浜東北線・対象）",35.9064,139.6240],["さいたま新都心（対象）",35.8939,139.6336],
 ["与野（対象）",35.8853,139.6372],["北浦和（対象）",35.8762,139.6414],
@@ -35,29 +49,73 @@ const stations=[
 ["向ヶ丘遊園（UDC2024）",35.6131,139.5699],["下北沢（UDC2024）",35.6613,139.6677],
 ["上野（事例）",35.7141,139.7774],["二子玉川（事例）",35.6120,139.6283],["渋谷（事例）",35.6580,139.7016]];
 const map=L.map('map').setView([35.9064,139.6240],18);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors (ODbL)',maxZoom:20}).addTo(map);
+const bases={
+ osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors (ODbL)',maxZoom:20}),
+ gsi:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{attribution:'地理院タイル',maxZoom:18}),
+ photo:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:'地理院タイル（全国最新写真）',maxZoom:18})};
+let curBase=bases.osm.addTo(map);
 const sel=document.getElementById('station'),fl=document.getElementById('floor'),st=document.getElementById('status');
 stations.forEach((s,i)=>{let o=document.createElement('option');o.value=i;o.textContent=s[0];sel.appendChild(o)});
+document.getElementById('base').onchange=e=>{map.removeLayer(curBase);curBase=bases[e.target.value].addTo(map)};
 let layer=L.layerGroup().addTo(map),features=[];
 async function load(){
  const s=stations[sel.value];map.setView([s[1],s[2]],18);layer.clearLayers();features=[];st.textContent='読み込み中…';
  const q=`[out:json][timeout:25];(node(around:350,${s[1]},${s[2]})[~"^(indoor|level|shop|amenity|railway|highway)$"~"."];way(around:350,${s[1]},${s[2]})[~"^(indoor|level|railway)$"~"."];);out center tags;`;
- try{
-  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
-  const d=await r.json();features=d.elements;
-  const levels=[...new Set(features.map(e=>e.tags&&e.tags.level).filter(Boolean))].sort();
-  fl.innerHTML='<option value="">全フロア</option>'+levels.map(l=>`<option>${l}</option>`).join('');
-  draw();st.textContent=features.length+'件';
- }catch(e){st.textContent='取得失敗。再読み込みしてください';}
+ for(const host of['overpass-api.de','lz4.overpass-api.de','overpass.kumi.systems']){
+  try{
+   const r=await fetch('https://'+host+'/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+   const d=await r.json();features=d.elements;break;
+  }catch(e){}
+ }
+ if(!features.length){st.textContent='取得失敗。再読み込みしてください';return}
+ const levels=[...new Set(features.map(e=>e.tags&&e.tags.level).filter(Boolean))].sort();
+ fl.innerHTML='<option value="">全フロア</option>'+levels.map(l=>`<option value="${l}">level ${l}</option>`).join('')+'<option value="__none">levelなし</option>';
+ draw();st.textContent=features.length+'件';
 }
 function draw(){
- layer.clearLayers();
- features.filter(e=>!fl.value||(e.tags&&e.tags.level===fl.value)).forEach(e=>{
-  const lat=e.lat||(e.center&&e.center.lat),lon=e.lon||(e.center&&e.center.lon);if(!lat)return;
+ layer.clearLayers();let n=0;
+ features.filter(e=>{const lv=e.tags&&e.tags.level;return !fl.value||(fl.value==='__none'?!lv:lv===fl.value)}).forEach(e=>{
+  const lat=e.lat||(e.center&&e.center.lat),lon=e.lon||(e.center&&e.center.lon);if(!lat)return;n++;
   const t=e.tags||{};const name=t.name||t.shop||t.amenity||t.indoor||t.railway||t.highway||'地物';
   L.circleMarker([lat,lon],{radius:6,color:t.indoor?'#0a7':'#36c',fillOpacity:.7})
-   .bindPopup('<b>'+name+'</b><br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')).addTo(layer);
+   .bindPopup('<b>'+name+'</b>（'+e.type+'/'+e.id+'）<br>'+Object.entries(t).map(([k,v])=>k+'='+v).join('<br>')+
+   '<br><a target="_blank" href="https://www.openstreetmap.org/'+e.type+'/'+e.id+'">OSMで見る</a>').addTo(layer);
  });
+ st.textContent=n+'件表示';
 }
-sel.onchange=load;fl.onchange=draw;load();
+// 手書き・タグピン（localStorage保存、駅ごと）
+let mode=null,strokes=JSON.parse(localStorage.getItem('strokes')||'{}'),pins=JSON.parse(localStorage.getItem('pins')||'{}');
+let memoLayer=L.layerGroup().addTo(map);
+function save(){localStorage.setItem('strokes',JSON.stringify(strokes));localStorage.setItem('pins',JSON.stringify(pins))}
+function drawMemo(){
+ memoLayer.clearLayers();const k=sel.value;
+ (strokes[k]||[]).forEach(line=>L.polyline(line,{color:'#e33',weight:3}).addTo(memoLayer));
+ (pins[k]||[]).forEach(p=>L.circleMarker([p.lat,p.lon],{radius:7,color:'#e33',fillColor:'#e33',fillOpacity:.9})
+  .bindPopup('<b>'+p.tag+'</b><br>'+(p.note||'')).addTo(memoLayer));
+}
+const bDraw=document.getElementById('bDraw'),bPin=document.getElementById('bPin');
+function setMode(m){mode=(mode===m?null:m);bDraw.classList.toggle('on',mode==='draw');bPin.classList.toggle('on',mode==='pin');
+ if(mode==='draw')map.dragging.disable();else map.dragging.enable();}
+bDraw.onclick=()=>setMode('draw');bPin.onclick=()=>setMode('pin');
+let drawing=null;
+map.on('mousedown touchstart',e=>{if(mode!=='draw')return;drawing=[e.latlng];});
+map.on('mousemove touchmove',e=>{if(!drawing)return;drawing.push(e.latlng);
+ L.polyline(drawing,{color:'#e33',weight:3}).addTo(memoLayer);});
+map.on('mouseup touchend',()=>{if(!drawing)return;
+ (strokes[sel.value]=strokes[sel.value]||[]).push(drawing.map(p=>[p.lat,p.lng]));drawing=null;save();drawMemo();});
+map.on('click',e=>{if(mode!=='pin')return;
+ const tag=prompt('タグ（例：amenity=toilets、level=1、階段）');if(!tag)return;
+ const note=prompt('メモ（任意）')||'';
+ (pins[sel.value]=pins[sel.value]||[]).push({lat:e.latlng.lat,lon:e.latlng.lng,tag,note});save();drawMemo();});
+document.getElementById('bUndo').onclick=()=>{const k=sel.value;
+ if((pins[k]||[]).length)pins[k].pop();else if((strokes[k]||[]).length)strokes[k].pop();save();drawMemo();};
+document.getElementById('bClear').onclick=()=>{if(!confirm('この駅のメモを消去しますか'))return;
+ strokes[sel.value]=[];pins[sel.value]=[];save();drawMemo();};
+document.getElementById('bExport').onclick=()=>{
+ const data={station:stations[sel.value][0],exported:new Date().toISOString(),
+  strokes:strokes[sel.value]||[],pins:pins[sel.value]||[],
+  note:'駅OSM手書きメモ デモ。OSMへは書き込んでいない。出典4ラベルで整理すること。'};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='eki-osm-memo.json';a.click();};
+sel.onchange=()=>{load();drawMemo()};fl.onchange=draw;load();drawMemo();
 </script></body></html>
