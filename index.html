@@ -31,7 +31,7 @@ indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、�
 </div>
 <div id="bar">
 <select id="station"></select><select id="floor"><option value="">全フロア</option></select>
-<select id="base"><option value="osm">OSM</option><option value="gsi">地理院地図</option><option value="photo">航空写真</option></select>
+<select id="base"><option value="osm">OSM</option><option value="gsi">地理院地図</option><option value="photo">航空写真</option><option value="pmtiles">オフライン（PMTiles）</option></select>
 <button id="bDraw">手書き</button><button id="bPin">タグピン</button>
 <button id="bUndo">1つ戻す</button><button id="bClear">メモ消去</button>
 <button id="bExport">JSON書き出し</button>
@@ -40,6 +40,7 @@ indoorタグ件数：大宮7・与野0・北浦和0（2026年12月確認）、�
 </div>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/protomaps-leaflet@5.1.0/dist/protomaps-leaflet.js"></script>
 <script>
 const panel=document.getElementById('panel');
 const stations=[
@@ -54,9 +55,13 @@ const bases={
  gsi:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{attribution:'地理院タイル',maxZoom:18}),
  photo:L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{attribution:'地理院タイル（全国最新写真）',maxZoom:18})};
 let curBase=bases.osm.addTo(map);
+const pmFiles=["omiya", "saitama-shintoshin", "yono", "kita-urawa", "urawa", "minami-urawa", "mukogaoka-yuen", "shimo-kitazawa", "ueno", "futako-tamagawa", "shibuya"];
+function pmLayer(){return protomapsL.leafletLayer({url:'pmtiles/'+pmFiles[sel.value]+'_z15.pmtiles',attribution:'© OpenStreetMap contributors (ODbL)',maxDataZoom:15})}
 const sel=document.getElementById('station'),fl=document.getElementById('floor'),st=document.getElementById('status');
 stations.forEach((s,i)=>{let o=document.createElement('option');o.value=i;o.textContent=s[0];sel.appendChild(o)});
-document.getElementById('base').onchange=e=>{map.removeLayer(curBase);curBase=bases[e.target.value].addTo(map)};
+const baseSel=document.getElementById('base');
+function setBase(){map.removeLayer(curBase);curBase=(baseSel.value==='pmtiles'?pmLayer():bases[baseSel.value]).addTo(map)}
+baseSel.onchange=setBase;
 let layer=L.layerGroup().addTo(map),features=[];
 async function load(){
  const s=stations[sel.value];map.setView([s[1],s[2]],18);layer.clearLayers();features=[];st.textContent='読み込み中…';
@@ -117,5 +122,5 @@ document.getElementById('bExport').onclick=()=>{
   note:'駅OSM手書きメモ デモ。OSMへは書き込んでいない。出典4ラベルで整理すること。'};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
  a.download='eki-osm-memo.json';a.click();};
-sel.onchange=()=>{load();drawMemo()};fl.onchange=draw;load();drawMemo();
+sel.onchange=()=>{load();drawMemo();if(baseSel.value==='pmtiles')setBase()};fl.onchange=draw;load();drawMemo();
 </script></body></html>
